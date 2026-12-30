@@ -1,0 +1,85 @@
+name: Build Citadel local ZIP
+
+on:
+  push:
+    branches:
+      - citadel-archive
+
+permissions:
+  contents: write
+
+env:
+  SOURCE_COMMIT: 7574defa5300a85bf14ec0878311b11ee7e3c7e7
+  ARCHIVE_TAG: citadel-v2-local-${{ github.run_id }}-${{ github.run_attempt }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone the fixed FOF source commit
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/fof-source
+          git clone --filter=blob:none --no-checkout https://github.com/Jefferson1664/FOF.git /tmp/fof-source
+          git -C /tmp/fof-source checkout --detach "$SOURCE_COMMIT"
+          test "$(git -C /tmp/fof-source rev-parse HEAD)" = "$SOURCE_COMMIT"
+
+      - name: Assemble and verify the complete local archive
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/7th-citadel-v2-local /tmp/citadel-verify
+          rm -f /tmp/7th-citadel-v2-local.zip
+          mkdir -p /tmp/7th-citadel-v2-local
+          cp /tmp/fof-source/7th-citadel-v2.html /tmp/7th-citadel-v2-local/
+          cp /tmp/fof-source/solo-engine.js /tmp/7th-citadel-v2-local/
+          cp -a /tmp/fof-source/grille-data /tmp/7th-citadel-v2-local/
+          cp -a /tmp/fof-source/campagne /tmp/7th-citadel-v2-local/
+          cp -a /tmp/fof-source/dialogue-data /tmp/7th-citadel-v2-local/
+
+          cmp /tmp/fof-source/7th-citadel-v2.html /tmp/7th-citadel-v2-local/7th-citadel-v2.html
+          cmp /tmp/fof-source/solo-engine.js /tmp/7th-citadel-v2-local/solo-engine.js
+          diff -qr /tmp/fof-source/grille-data /tmp/7th-citadel-v2-local/grille-data
+          diff -qr /tmp/fof-source/campagne /tmp/7th-citadel-v2-local/campagne
+          diff -qr /tmp/fof-source/dialogue-data /tmp/7th-citadel-v2-local/dialogue-data
+
+          cat > /tmp/7th-citadel-v2-local/LISEZ-MOI.txt <<'EOF'
+7th Citadel - version 2.4 - archive locale
+
+Source : Jefferson1664/FOF, commit 7574defa5300a85bf14ec0878311b11ee7e3c7e7.
+
+Pour utiliser le jeu :
+1. Extraire tout le contenu de cette archive dans un dossier.
+2. Ouvrir 7th-citadel-v2.html dans un navigateur récent.
+3. Conserver solo-engine.js et les dossiers grille-data, campagne et dialogue-data à côté du fichier HTML, sans les renommer.
+
+Les sauvegardes sont stockées par le navigateur dans son stockage local. Lestests fonctionnels ont été simulés ; aucun test sur iPad physique n'a été effectué.
+Le fichier SHA256SUMS.txt permet de contrôler l'intégrité des fichiers après extraction.
+EOF
+
+          (
+            cd /tmp/7th-citadel-v2-local
+            find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+            zip -q -r -6 /tmp/7th-citadel-v2-local.zip .
+          )
+          unzip -t /tmp/7th-citadel-v2-local.zip
+          mkdir -p /tmp/citadel-verify
+          unzip -q /tmp/7th-citadel-v2-local.zip -d /tmp/citadel-verify
+          diff -qr /tmp/7th-citadel-v2-local /tmp/citadel-verify
+          printf 'Archive files: '
+          find /tmp/7th-citadel-v2-local -type f | wc -l
+          printf 'Archive bytes: '
+          stat -c %s /tmp/7th-citadel-v2-local.zip
+          sha256sum /tmp/7th-citadel-v2-local.zip
+
+      - name: Publish and verify the ZIP release asset
+        run: |
+          set -euo pipefail
+          gh release create "$ARCHIVE_TAG" /tmp/7th-citadel-v2-local.zip             --repo Jefferson1664/nebula             --target citadel-archive             --title "7th Citadel v2.4 - archive locale"             --notes "Archive locale complète du jeu 7th Citadel v2.4. Source FOF : $SOURCE_COMMIT. Extraire tout le ZIP puis ouvrir 7th-citadel-v2.html."
+          gh api "repos/Jefferson1664/nebula/releases/tags/$ARCHIVE_TAG"             --jq '{tag_name: .tag_name, html_url: .html_url, assets: [.assets[] | {name: .name, size: .size, browser_download_url: .browser_download_url}]}'
+
+      - name: Remove the temporary archive branch
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          gh api --method DELETE repos/Jefferson1664/nebula/git/refs/heads/citadel-archive
