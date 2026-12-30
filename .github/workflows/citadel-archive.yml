@@ -44,18 +44,18 @@ jobs:
           diff -qr /tmp/fof-source/dialogue-data /tmp/7th-citadel-v2-local/dialogue-data
 
           cat > /tmp/7th-citadel-v2-local/LISEZ-MOI.txt <<'EOF'
-7th Citadel - version 2.4 - archive locale
+          7th Citadel - version 2.4 - archive locale
 
-Source : Jefferson1664/FOF, commit 7574defa5300a85bf14ec0878311b11ee7e3c7e7.
+          Source : Jefferson1664/FOF, commit 7574defa5300a85bf14ec0878311b11ee7e3c7e7.
 
-Pour utiliser le jeu :
-1. Extraire tout le contenu de cette archive dans un dossier.
-2. Ouvrir 7th-citadel-v2.html dans un navigateur récent.
-3. Conserver solo-engine.js et les dossiers grille-data, campagne et dialogue-data à côté du fichier HTML, sans les renommer.
+          Pour utiliser le jeu :
+          1. Extraire tout le contenu de cette archive dans un dossier.
+          2. Ouvrir 7th-citadel-v2.html dans un navigateur récent.
+          3. Conserver solo-engine.js et les dossiers grille-data, campagne et dialogue-data à côté du fichier HTML, sans les renommer.
 
-Les sauvegardes sont stockées par le navigateur dans son stockage local. Lestests fonctionnels ont été simulés ; aucun test sur iPad physique n'a été effectué.
-Le fichier SHA256SUMS.txt permet de contrôler l'intégrité des fichiers après extraction.
-EOF
+          Les sauvegardes sont stockées par le navigateur dans son stockage local. Les tests fonctionnels ont été simulés ; aucun test sur iPad physique n'a été effectué.
+          Le fichier SHA256SUMS.txt permet de contrôler l'intégrité des fichiers après extraction.
+          EOF
 
           (
             cd /tmp/7th-citadel-v2-local
@@ -75,8 +75,8 @@ EOF
       - name: Publish and verify the ZIP release asset
         run: |
           set -euo pipefail
-          gh release create "$ARCHIVE_TAG" /tmp/7th-citadel-v2-local.zip             --repo Jefferson1664/nebula             --target citadel-archive             --title "7th Citadel v2.4 - archive locale"             --notes "Archive locale complète du jeu 7th Citadel v2.4. Source FOF : $SOURCE_COMMIT. Extraire tout le ZIP puis ouvrir 7th-citadel-v2.html."
-          gh api "repos/Jefferson1664/nebula/releases/tags/$ARCHIVE_TAG"             --jq '{tag_name: .tag_name, html_url: .html_url, assets: [.assets[] | {name: .name, size: .size, browser_download_url: .browser_download_url}]}'
+          gh release create "$ARCHIVE_TAG" /tmp/7th-citadel-v2-local.zip --repo Jefferson1664/nebula --target citadel-archive --title "7th Citadel v2.4 - archive locale" --notes "Archive locale complète du jeu 7th Citadel v2.4. Source FOF : $SOURCE_COMMIT. Extraire tout le ZIP puis ouvrir 7th-citadel-v2.html."
+          gh api "repos/Jefferson1664/nebula/releases/tags/$ARCHIVE_TAG" --jq '{tag_name: .tag_name, html_url: .html_url, assets: [.assets[] | {name: .name, size: .size, browser_download_url: .browser_download_url}]}'
 
       - name: Remove the temporary archive branch
         continue-on-error: true
