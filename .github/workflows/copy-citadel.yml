@@ -1,0 +1,60 @@
+name: Copy complete Citadel game
+
+on:
+  push:
+    branches:
+      - citadel-copy
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out destination main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Clone source repository
+        run: git clone --depth 1 --branch main https://github.com/Jefferson1664/FOF.git /tmp/fof-source
+
+      - name: Copy game files without overwriting existing content
+        run: |
+          set -e
+          for path in 7th-citadel-v2.html solo-engine.js grille-data campagne dialogue-data; do
+            if [ -e "$path" ]; then
+              echo "Destination $path already exists; refusing to overwrite."
+              exit 1
+            fi
+          done
+          cp /tmp/fof-source/7th-citadel-v2.html .
+          cp /tmp/fof-source/solo-engine.js .
+          cp -a /tmp/fof-source/grille-data .
+          cp -a /tmp/fof-source/campagne .
+          cp -a /tmp/fof-source/dialogue-data .
+
+      - name: Verify copied files against source
+        run: |
+          set -e
+          cmp /tmp/fof-source/7th-citadel-v2.html 7th-citadel-v2.html
+          cmp /tmp/fof-source/solo-engine.js solo-engine.js
+          diff -qr /tmp/fof-source/grille-data grille-data
+          diff -qr /tmp/fof-source/campagne campagne
+          diff -qr /tmp/fof-source/dialogue-data dialogue-data
+
+      - name: Publish one commit to main
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- 7th-citadel-v2.html solo-engine.js grille-data campagne dialogue-data
+          git commit -m "Copy complete 7th Citadel game from FOF"
+          git push origin HEAD:main
+
+      - name: Delete temporary source branch
+        continue-on-error: true
+        run: git push origin --delete citadel-copy
